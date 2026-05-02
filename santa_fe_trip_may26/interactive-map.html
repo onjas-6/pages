@@ -127,6 +127,32 @@
     padding: 2px 8px;
     border-radius: 4px;
   }
+  .price-row {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .price-night { color: #f59e0b; font-weight: 600; }
+  .price-total { color: #fbbf24; font-weight: 700; }
+  .price-estimate { font-size: 0.6rem; color: #64748b; }
+  .booking-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    color: #38bdf8;
+    text-decoration: none;
+    margin-top: 4px;
+    transition: color 0.15s;
+  }
+  .booking-link:hover { color: #7dd3fc; text-decoration: underline; }
+  .booking-link-note {
+    font-size: 0.6rem;
+    color: #64748b;
+  }
 
   /* ── Map ── */
   .map-container { flex: 1; position: relative; }
@@ -239,20 +265,20 @@ const locations = [
   { id: "sjc", name: "SJC — South Bay备选", cat: "transport", lat: 37.3626, lng: -121.9290, desc: "Mia Santa Clara出发可查；一般连接更弱，仅价格/时间明显好时采用。", rank: "备选", notes: "SFO优先，SJC仅当明显更优" },
 
   // 🏨 Hotels
-  { id: "hacienda", name: "The Hacienda & Spa / Hotel Santa Fe", cat: "hotel", lat: 35.6850, lng: -105.9370, desc: "工作可靠 + 圣塔菲感 + 不超奢华，平衡最好。酒店运营可靠，安静稳定Wi-Fi。综合排名第一。", rank: "★★★★★ #1", notes: "Codex首发，所有模型认可" },
-  { id: "rosewood", name: "Rosewood Inn of the Anasazi", cat: "hotel", lat: 35.6856, lng: -105.9376, desc: "位置好、服务稳、最premium。如果想明显提高浪漫和服务等级的选择。房间可能小，税费后接近上限。", rank: "★★★★★ #2", notes: "Manus/ChatGPT/Claude/Codex共识" },
-  { id: "lafonda", name: "La Fonda on the Plaza", cat: "hotel", lat: 35.6860, lng: -105.9382, desc: "Plaza核心位置、历史感强。位置和氛围顶级。中心区可能更吵。", rank: "★★★★ #3", notes: "ChatGPT/Codex推荐" },
-  { id: "loretto", name: "Inn & Spa at Loretto", cat: "hotel", lat: 35.6855, lng: -105.9368, desc: "Plaza步行便利，地点好氛围强。需确认Wi-Fi和房间噪音。", rank: "★★★★ #4", notes: "Codex推荐" },
-  { id: "stfrancis", name: "Hotel St. Francis", cat: "hotel", lat: 35.6845, lng: -105.9388, desc: "预算友好、位置方便。但特别感和空间较弱，不够浪漫。", rank: "★★★ #5", notes: "ChatGPT/Claude提到" },
-  { id: "ttw-lodge", name: "Ten Thousand Waves Lodging", cat: "hotel", lat: 35.7198, lng: -105.8907, desc: "极浪漫spa stay，但手机信号弱，不适合作主工作基地。作为住宿降权，作为spa保留。", rank: "★★★ #6", notes: "ChatGPT DR提到" },
+  { id: "hacienda", name: "The Hacienda & Spa / Hotel Santa Fe", cat: "hotel", lat: 35.6850, lng: -105.9370, desc: "工作可靠 + 圣塔菲感 + 不超奢华，平衡最好。酒店运营可靠，安静稳定Wi-Fi。综合排名第一。", rank: "★★★★★ #1", notes: "Native American-owned · resort fee $21/night", bookingUrl: "https://www.trip.com/hotels/santa-fe-hotel-detail-2872170/the-hacienda-and-spa/", priceNight: "~$300-400", priceTotal: "~$900-1,200" },
+  { id: "rosewood", name: "Rosewood Inn of the Anasazi", cat: "hotel", lat: 35.6856, lng: -105.9376, desc: "位置好、服务稳、最premium。如果想明显提高浪漫和服务等级的选择。房间可能小（366 sq ft），税费后接近上限。", rank: "★★★★★ #2", notes: "Manus/ChatGPT/Claude/Codex共识 · Kiva壁炉每间", bookingUrl: "https://us.trip.com/hotels/santa-fe-hotel-detail-2872238/rosewood-inn-of-the-anasazi/", priceNight: "~$650-850", priceTotal: "~$1,950-2,550" },
+  { id: "lafonda", name: "La Fonda on the Plaza", cat: "hotel", lat: 35.6860, lng: -105.9382, desc: "Plaza核心位置、历史感强。位置和氛围顶级。中心区可能更吵。trip.com 起步$209/晚。", rank: "★★★★ #3", notes: "ChatGPT/Codex推荐 · trip.com起步$209", bookingUrl: "https://us.trip.com/hotels/santa-fe-hotel-detail-2872060/la-fonda-on-the-plaza/", priceNight: "~$250-350", priceTotal: "~$750-1,050" },
+  { id: "loretto", name: "Inn & Spa at Loretto", cat: "hotel", lat: 35.6855, lng: -105.9368, desc: "Plaza步行便利，地点好氛围强。需确认Wi-Fi和房间噪音。Expedia近期$331/晚起。", rank: "★★★★ #4", notes: "Codex推荐 · Expedia $331起", bookingUrl: "https://us.trip.com/hotels/santa-fe-hotel-detail-1965055/inn-and-spa-at-loretto/", priceNight: "~$280-380", priceTotal: "~$840-1,140" },
+  { id: "stfrancis", name: "Hotel St. Francis", cat: "hotel", lat: 35.6845, lng: -105.9388, desc: "预算友好、位置方便。但特别感和空间较弱，不够浪漫。KAYAK $141-222/晚。", rank: "★★★ #5", notes: "ChatGPT/Claude · 最实惠 downtown hotel", bookingUrl: "https://us.trip.com/hotels/santa-fe-hotel-detail-2872128/hotel-st-francis-heritage-hotels-and-resorts/", priceNight: "~$180-250", priceTotal: "~$540-750" },
+  { id: "ttw-lodge", name: "Ten Thousand Waves Lodging", cat: "hotel", lat: 35.7198, lng: -105.8907, desc: "极浪漫spa stay，但手机信号弱，不适合作主工作基地。作为住宿降权，作为spa保留。至少2晚起订，住宿客人享spa 8折。", rank: "★★★ #6", notes: "无OTA · 仅官方预订 · 2晚min", bookingUrl: "https://tenthousandwaves.com/lodging", priceNight: "~$350-500", priceTotal: "~$1,050-1,500" },
 
   // 🏠 Airbnb/Casita
-  { id: "2br-casita", name: "已验证Wi-Fi的2BR Plaza Casita", cat: "hotel", lat: 35.6868, lng: -105.9375, desc: "两人可能同时开会的最佳方案。空间和隐私最好。必须确认Wi-Fi、安静、入住。", rank: "★★★★★ Casita #1", notes: "Codex/ChatGPT首选casita" },
-  { id: "sunflower", name: "Romantic Sunflower Studio", cat: "hotel", lat: 35.6895, lng: -105.9330, desc: "情侣氛围、hot tub、独特感。体验感强，很适合date trip。但不适合同时开会（studio）。", rank: "★★★★ Casita #2", notes: "Claude首发推荐" },
-  { id: "kiva-casita", name: "Walk to Plaza, Kiva Fireplace", cat: "hotel", lat: 35.6875, lng: -105.9345, desc: "住进当地生活感，2BR、kiva壁炉、patio、步行性好。民宿网络风险需确认。", rank: "★★★★ Casita #3", notes: "Manus推荐" },
-  { id: "casita-laluz", name: "Casita de la Luz", cat: "hotel", lat: 35.7000, lng: -105.9500, desc: "安静住宅区、山景、屋顶观星、预算较低。不够walkable，Wi-Fi未确认。", rank: "★★★ Casita #4", notes: "Claude推荐" },
-  { id: "adobe-casita", name: "Downtown Adobe Casita w/ Hot Tub", cat: "hotel", lat: 35.6835, lng: -105.9355, desc: "hot tub、户外壁炉、市中心。更高预算，需查具体可订。", rank: "★★★ Casita #5", notes: "Claude推荐" },
-  { id: "treslunas", name: "Casa de Tres Lunas / Pueblo Casita", cat: "hotel", lat: 35.6900, lng: -105.9420, desc: "历史感/小屋体验，氛围独特。工作可靠性需验证。", rank: "★★★ Casita #6", notes: "ChatGPT/Claude提到" },
+  { id: "2br-casita", name: "已验证Wi-Fi的2BR Plaza Casita", cat: "hotel", lat: 35.6868, lng: -105.9375, desc: "两人可能同时开会的最佳方案。空间和隐私最好。必须确认Wi-Fi、安静、入住。", rank: "★★★★★ Casita #1", notes: "Airbnb/Vrbo · 需确认可订性", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$250-400", priceTotal: "~$750-1,200" },
+  { id: "sunflower", name: "Romantic Sunflower Studio", cat: "hotel", lat: 35.6895, lng: -105.9330, desc: "情侣氛围、hot tub、独特感。体验感强，很适合date trip。但不适合同时开会（studio）。", rank: "★★★★ Casita #2", notes: "Airbnb · Claude首发推荐", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$180-280", priceTotal: "~$540-840" },
+  { id: "kiva-casita", name: "Walk to Plaza, Kiva Fireplace", cat: "hotel", lat: 35.6875, lng: -105.9345, desc: "住进当地生活感，2BR、kiva壁炉、patio、步行性好。民宿网络风险需确认。", rank: "★★★★ Casita #3", notes: "Airbnb/Vrbo · Manus推荐", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$220-350", priceTotal: "~$660-1,050" },
+  { id: "casita-laluz", name: "Casita de la Luz", cat: "hotel", lat: 35.7000, lng: -105.9500, desc: "安静住宅区、山景、屋顶观星、预算较低。不够walkable，Wi-Fi未确认。", rank: "★★★ Casita #4", notes: "Airbnb · Claude推荐", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$150-250", priceTotal: "~$450-750" },
+  { id: "adobe-casita", name: "Downtown Adobe Casita w/ Hot Tub", cat: "hotel", lat: 35.6835, lng: -105.9355, desc: "hot tub、户外壁炉、市中心。更高预算，需查具体可订。", rank: "★★★ Casita #5", notes: "Airbnb · Claude推荐", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$280-420", priceTotal: "~$840-1,260" },
+  { id: "treslunas", name: "Casa de Tres Lunas / Pueblo Casita", cat: "hotel", lat: 35.6900, lng: -105.9420, desc: "历史感/小屋体验，氛围独特。工作可靠性需验证。", rank: "★★★ Casita #6", notes: "Airbnb · ChatGPT/Claude提到", bookingUrl: "https://www.airbnb.com/s/Santa-Fe--NM/homes?checkin=2026-05-04&checkout=2026-05-07&adults=2", priceNight: "~$200-320", priceTotal: "~$600-960" },
 
   // 🍽️ Restaurants — Fine Dining
   { id: "geronimo", name: "Geronimo", cat: "food", lat: 35.6823, lng: -105.9280, desc: "首选Fine Dining。浪漫、历史建筑、低辣风险较低。所有模型的fine dining共识。建议提前预订。", rank: "★★★★★ #1", notes: "全部模型共识 · Canyon Road上" },
@@ -351,7 +377,9 @@ locations.forEach(loc => {
     <div class="popup-title">${loc.name}</div>
     <div class="popup-cat" style="color:${color}">${catIcons[loc.cat] || ""} ${loc.cat} · ${loc.rank}</div>
     <div class="popup-desc">${loc.desc}</div>
+    ${loc.priceNight ? `<div class="price-row"><span class="price-night">${loc.priceNight}/晚</span> <span class="price-total">3晚 ${loc.priceTotal}</span> <span class="price-estimate">估算</span></div>` : ""}
     ${loc.notes ? `<div class="popup-meta"><span class="meta-tag">${loc.notes}</span></div>` : ""}
+    ${loc.bookingUrl ? `<a class="booking-link" href="${loc.bookingUrl}" target="_blank" rel="noopener">🔗 ${loc.bookingUrl.includes('airbnb') ? 'Airbnb 搜索' : loc.bookingUrl.includes('tenthousandwaves') ? '官网预订' : 'Trip.com 查看价格 →'}</a>` : ""}
   `);
 
   markers[loc.id] = marker;
@@ -367,7 +395,9 @@ locations.forEach(loc => {
       <div class="name">${loc.name}</div>
       <div class="category" style="color:${color}">${catIcons[loc.cat]} ${loc.cat} · ${loc.rank}</div>
       <div class="desc">${loc.desc}</div>
+      ${loc.priceNight ? `<div class="price-row"><span class="price-night">${loc.priceNight}/晚</span> <span class="price-total">3晚 ${loc.priceTotal}</span> <span class="price-estimate">估算</span></div>` : ""}
       ${loc.notes ? `<div class="meta"><span class="meta-tag">${loc.notes}</span></div>` : ""}
+      ${loc.bookingUrl ? `<a class="booking-link" href="${loc.bookingUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗 ${loc.bookingUrl.includes('airbnb') ? 'Airbnb 搜索' : loc.bookingUrl.includes('tenthousandwaves') ? '官网预订' : 'Trip.com 查看价格 →'}</a>` : ""}
     </div>
   `;
 
