@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圣塔菲旅行地图 — Santa Fe Trip May 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent-hotel: #f59e0b;
+    --accent-food: #ef4444;
+    --accent-activity: #3b82f6;
+    --accent-transport: #10b981;
+    --accent-romance: #ec4899;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 380px;
+    min-width: 380px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 1000;
+    overflow-y: auto;
+  }
+  .sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .sidebar-header p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── Filters ── */
+  .filters {
+    padding: 12px 20px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .filter-btn {
+    font-size: 0.72rem;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { border-color: #64748b; color: #cbd5e1; }
+  .filter-btn.active { background: #1d4ed8; border-color: #3b82f6; color: white; }
+
+  /* ── Location List ── */
+  .location-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .location-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(51,65,85,0.4);
+    transition: background 0.15s;
+  }
+  .location-item:hover { background: rgba(255,255,255,0.04); }
+  .location-item .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .location-item .info { flex: 1; min-width: 0; }
+  .location-item .name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .location-item .category {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .location-item .desc {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .location-item .meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .meta-tag {
+    background: rgba(255,255,255,0.06);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* ── Map ── */
+  .map-container { flex: 1; position: relative; }
+  #map { width: 100%; height: 100%; }
+
+  /* ── Legend ── */
+  .legend {
+    position: absolute;
+    bottom: 30px;
+    right: 15px;
+    background: rgba(15,23,42,0.92);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    z-index: 999;
+    backdrop-filter: blur(12px);
+  }
+  .legend h4 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    margin-bottom: 4px;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Popup custom ── */
+  .leaflet-popup-content-wrapper {
+    background: var(--panel) !important;
+    color: var(--text) !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6) !important;
+  }
+  .leaflet-popup-tip { background: var(--panel) !important; }
+  .leaflet-popup-content {
+    font-size: 0.8rem !important;
+    margin: 12px 16px !important;
+    line-height: 1.5 !important;
+  }
+  .popup-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+  .popup-cat { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .popup-desc { margin-top: 6px; color: var(--muted); font-size: 0.75rem; }
+  .popup-meta { margin-top: 8px; font-size: 0.7rem; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* ── Scrollbar ── */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Mobile ── */
+  @media (max-width: 768px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; min-width: 100%; max-height: 45vh; }
+    .map-container { flex: 1; min-height: 55vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <h1>🗺️ 圣塔菲旅行地图</h1>
+    <p>Santa Fe · May 4-7, 2026 · 33 locations across 5 categories</p>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" data-cat="all">全部</button>
+    <button class="filter-btn" data-cat="hotel">🏨 住宿</button>
+    <button class="filter-btn" data-cat="food">🍽️ 餐厅</button>
+    <button class="filter-btn" data-cat="activity">🎯 活动</button>
+    <button class="filter-btn" data-cat="transport">✈️ 交通</button>
+    <button class="filter-btn" data-cat="romance">💝 浪漫细节</button>
+  </div>
+
+  <div class="location-list" id="list"></div>
+</div>
+
+<div class="map-container">
+  <div id="map"></div>
+  <div class="legend">
+    <h4>图例</h4>
+    <div class="legend-row"><span class="legend-dot" style="background:#f59e0b"></span> 住宿</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#ef4444"></span> 餐厅</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#3b82f6"></span> 活动</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#10b981"></span> 交通</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#ec4899"></span> 浪漫细节</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#6366f1; border:2px solid #818cf8;"></span> 湾区起点</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ── Data ──
+const locations = [
+  // ✈️ Transport
+  { id: "abq", name: "Albuquerque Int'l (ABQ)", cat: "transport", lat: 35.0496, lng: -106.6170, desc: "首选机场。比SAF多1小时车程，但航班、租车、返程稳定性更好。往返SFO最稳方案。", rank: "★★★★★ 首选", notes: "距圣塔菲约1小时车程" },
+  { id: "saf", name: "Santa Fe Regional (SAF)", cat: "transport", lat: 35.6171, lng: -106.0887, desc: "最近机场但湾区航班连接弱，需转机。返程更易卡6pm PT会议。整体不优先。", rank: "★★☆☆☆ 不优先", notes: "距市中心15分钟" },
+  { id: "sfo", name: "SFO — 湾区出发", cat: "transport", lat: 37.6213, lng: -122.3790, desc: "湾区主要出发机场。去程建议晚航班（会议后飞），返程目标3:30pm PT前抵达。", rank: "湾区枢纽", notes: "默认往返SFO首选", special: true },
+  { id: "sjc", name: "SJC — South Bay备选", cat: "transport", lat: 37.3626, lng: -121.9290, desc: "Mia Santa Clara出发可查；一般连接更弱，仅价格/时间明显好时采用。", rank: "备选", notes: "SFO优先，SJC仅当明显更优" },
+
+  // 🏨 Hotels
+  { id: "hacienda", name: "The Hacienda & Spa / Hotel Santa Fe", cat: "hotel", lat: 35.6850, lng: -105.9370, desc: "工作可靠 + 圣塔菲感 + 不超奢华，平衡最好。酒店运营可靠，安静稳定Wi-Fi。综合排名第一。", rank: "★★★★★ #1", notes: "Codex首发，所有模型认可" },
+  { id: "rosewood", name: "Rosewood Inn of the Anasazi", cat: "hotel", lat: 35.6856, lng: -105.9376, desc: "位置好、服务稳、最premium。如果想明显提高浪漫和服务等级的选择。房间可能小，税费后接近上限。", rank: "★★★★★ #2", notes: "Manus/ChatGPT/Claude/Codex共识" },
+  { id: "lafonda", name: "La Fonda on the Plaza", cat: "hotel", lat: 35.6860, lng: -105.9382, desc: "Plaza核心位置、历史感强。位置和氛围顶级。中心区可能更吵。", rank: "★★★★ #3", notes: "ChatGPT/Codex推荐" },
+  { id: "loretto", name: "Inn & Spa at Loretto", cat: "hotel", lat: 35.6855, lng: -105.9368, desc: "Plaza步行便利，地点好氛围强。需确认Wi-Fi和房间噪音。", rank: "★★★★ #4", notes: "Codex推荐" },
+  { id: "stfrancis", name: "Hotel St. Francis", cat: "hotel", lat: 35.6845, lng: -105.9388, desc: "预算友好、位置方便。但特别感和空间较弱，不够浪漫。", rank: "★★★ #5", notes: "ChatGPT/Claude提到" },
+  { id: "ttw-lodge", name: "Ten Thousand Waves Lodging", cat: "hotel", lat: 35.7198, lng: -105.8907, desc: "极浪漫spa stay，但手机信号弱，不适合作主工作基地。作为住宿降权，作为spa保留。", rank: "★★★ #6", notes: "ChatGPT DR提到" },
+
+  // 🏠 Airbnb/Casita
+  { id: "2br-casita", name: "已验证Wi-Fi的2BR Plaza Casita", cat: "hotel", lat: 35.6868, lng: -105.9375, desc: "两人可能同时开会的最佳方案。空间和隐私最好。必须确认Wi-Fi、安静、入住。", rank: "★★★★★ Casita #1", notes: "Codex/ChatGPT首选casita" },
+  { id: "sunflower", name: "Romantic Sunflower Studio", cat: "hotel", lat: 35.6895, lng: -105.9330, desc: "情侣氛围、hot tub、独特感。体验感强，很适合date trip。但不适合同时开会（studio）。", rank: "★★★★ Casita #2", notes: "Claude首发推荐" },
+  { id: "kiva-casita", name: "Walk to Plaza, Kiva Fireplace", cat: "hotel", lat: 35.6875, lng: -105.9345, desc: "住进当地生活感，2BR、kiva壁炉、patio、步行性好。民宿网络风险需确认。", rank: "★★★★ Casita #3", notes: "Manus推荐" },
+  { id: "casita-laluz", name: "Casita de la Luz", cat: "hotel", lat: 35.7000, lng: -105.9500, desc: "安静住宅区、山景、屋顶观星、预算较低。不够walkable，Wi-Fi未确认。", rank: "★★★ Casita #4", notes: "Claude推荐" },
+  { id: "adobe-casita", name: "Downtown Adobe Casita w/ Hot Tub", cat: "hotel", lat: 35.6835, lng: -105.9355, desc: "hot tub、户外壁炉、市中心。更高预算，需查具体可订。", rank: "★★★ Casita #5", notes: "Claude推荐" },
+  { id: "treslunas", name: "Casa de Tres Lunas / Pueblo Casita", cat: "hotel", lat: 35.6900, lng: -105.9420, desc: "历史感/小屋体验，氛围独特。工作可靠性需验证。", rank: "★★★ Casita #6", notes: "ChatGPT/Claude提到" },
+
+  // 🍽️ Restaurants — Fine Dining
+  { id: "geronimo", name: "Geronimo", cat: "food", lat: 35.6823, lng: -105.9280, desc: "首选Fine Dining。浪漫、历史建筑、低辣风险较低。所有模型的fine dining共识。建议提前预订。", rank: "★★★★★ #1", notes: "全部模型共识 · Canyon Road上" },
+  { id: "izanami", name: "Izanami at Ten Thousand Waves", cat: "food", lat: 35.7198, lng: -105.8907, desc: "最稳备选。日式料理，低辣、中国胃友好。尤其适合spa后及日程不确定的晚上。", rank: "★★★★★ #2", notes: "全部模型公认 · 低辣首选" },
+  { id: "compound", name: "The Compound", cat: "food", lat: 35.6825, lng: -105.9285, desc: "庭院/艺术/花卉感强。Geronimo满位时的强力备选。", rank: "★★★★ #3", notes: "Manus/Claude/Codex推荐" },
+  { id: "santacafe", name: "Santacafe", cat: "food", lat: 35.6845, lng: -105.9380, desc: "patio、浪漫、柔和。适合May 4或May 5轻松晚餐。", rank: "★★★★ #4", notes: "ChatGPT/Codex推荐" },
+  { id: "sazon", name: "Sazón", cat: "food", lat: 35.6865, lng: -105.9385, desc: "本地特色、记忆点强。但辣度风险高，需提前说明low spice。不做默认第一顿fine dining。", rank: "★★★ #5", notes: "辣度风险 · 需说明mild" },
+  { id: "rmartin", name: "Restaurant Martin", cat: "food", lat: 35.6830, lng: -105.9400, desc: "Geronimo备选。可查，但模型共识较弱。", rank: "★★★ #6", notes: "Manus推荐" },
+  { id: "terra", name: "Terra at Four Seasons", cat: "food", lat: 35.7100, lng: -105.9100, desc: "互动式garden table。特别但距离和时间成本更高。", rank: "★★★ #7", notes: "Claude推荐 · 需额外车程" },
+  { id: "marketsteer", name: "Market Steer Steakhouse", cat: "food", lat: 35.6848, lng: -105.9390, desc: "稳妥直接、不想冒辣味风险的选择。但圣塔菲独特性较弱。", rank: "★★★ #8", notes: "Codex推荐 · 辣度零风险" },
+
+  // 🍽️ Casual / Day Food
+  { id: "pasquals", name: "Cafe Pasqual's", cat: "food", lat: 35.6858, lng: -105.9380, desc: "brunch/lunch首选。注意避开chile-heavy菜。适合May 5白天。", rank: "Brunch首选", notes: "ChatGPT/Claude/Codex · 注意辣度" },
+  { id: "teahouse", name: "The Tea House on Canyon Road", cat: "food", lat: 35.6818, lng: -105.9278, desc: "Canyon Road期间的安静茶歇/午餐。环境幽雅。", rank: "日间推荐", notes: "Codex推荐 · Canyon Road沿路" },
+  { id: "laboca", name: "La Boca", cat: "food", lat: 35.6862, lng: -105.9383, desc: "May 4轻松tapas晚餐。分量灵活，适合旅途第一晚。", rank: "May 4推荐", notes: "Claude推荐 · 注意chile" },
+  { id: "pantry", name: "The Pantry", cat: "food", lat: 35.6750, lng: -105.9500, desc: "简单早餐备选。无压力，适合出发前或会议日后。", rank: "早餐备选", notes: "Claude推荐" },
+  { id: "kakawa", name: "Kakawa Chocolate House", cat: "food", lat: 35.6840, lng: -105.9378, desc: "短暂停留甜点+约会小记忆点。也作活动出现在chill day。经典elixir必试。", rank: "甜点必去", notes: "ChatGPT/Claude/Codex共识" },
+
+  // 🎯 Activities — Main Event (May 6)
+  { id: "cerrillos-ride", name: "Cerrillos / Turquoise Trail 私人骑马", cat: "activity", lat: 35.4359, lng: -106.1270, desc: "May 6 Main Event首选。自然、独特、不算全天体力活。所有模型不同形式推荐。适合晚起约束。", rank: "★★★★★ #1", notes: "全部模型共识 · May 6主打" },
+  { id: "vision-quest", name: "Vision Quest / Broken Saddle 骑马", cat: "activity", lat: 35.5200, lng: -106.0000, desc: "同类骑马备选。按可订时间和评价选具体商家。", rank: "★★★★ #2", notes: "Manus/Claude/Codex" },
+  { id: "bishops-ride", name: "Bishop's Lodge / Cloud 9 Trails 骑马", cat: "activity", lat: 35.6350, lng: -105.9100, desc: "Bishop's更省心，Cloud 9更野外感。", rank: "★★★★ #3", notes: "ChatGPT DR" },
+
+  // 🎯 Activities — Chill Day (May 5)
+  { id: "okeeffe", name: "Georgia O'Keeffe Museum", cat: "activity", lat: 35.6886, lng: -105.9410, desc: "最适合Mia的花卉/艺术偏好。May 5 Chill Day首选活动。适合下午参观，离Plaza步行可达。", rank: "★★★★★ Chill #1", notes: "ChatGPT/Manus/Codex共识 · 花卉连接" },
+  { id: "canyonroad", name: "Canyon Road Galleries", cat: "activity", lat: 35.6820, lng: -105.9275, desc: "灵活、免费、好看。可随时撤回开会。搭配Kakawa Chocolate茶歇完美。", rank: "★★★★★ Chill #2", notes: "全部模型间接推荐 · 步行街" },
+  { id: "plaza", name: "Santa Fe Plaza / Farmers Market", cat: "activity", lat: 35.6870, lng: -105.9382, desc: "小而重要的情绪价值。买花+感受当地节奏。不要当硬锚点，随天气/时间调整。", rank: "★★★★ Chill #3", notes: "Claude/Codex · 花束采购点" },
+  { id: "meowwolf", name: "Meow Wolf", cat: "activity", lat: 35.6597, lng: -105.9497, desc: "室内、独特、中文社媒友好。更适合天气备选或额外安排。小红书/抖音内容友好。", rank: "★★★★ Chill #4", notes: "Manus/Claude/Codex · 室内保险" },
+  { id: "botanical", name: "Santa Fe Botanical Garden", cat: "activity", lat: 35.6765, lng: -105.9400, desc: "花卉角度强。需临行前确认开放日和时间，不做不可替代项。", rank: "★★★ Chill #5", notes: "ChatGPT/Claude/Codex · 非硬计划" },
+
+  // 🎯 Activities — Outdoor / Adventure
+  { id: "bandelier", name: "Bandelier National Monument", cat: "activity", lat: 35.7789, lng: -106.3310, desc: "好备选。不要和骑马硬塞同一天。悬崖洞穴+美洲原住民遗迹。", rank: "★★★★ 备选", notes: "ChatGPT/Claude/Codex · 约1小时车程" },
+  { id: "diablo", name: "Diablo Canyon / Jeep ATV Tour", cat: "activity", lat: 35.6575, lng: -106.0486, desc: "骑马无位或天气一般时可考虑的后备方案。", rank: "★★★ 备选", notes: "Claude推荐 · 天气备选" },
+  { id: "valles", name: "Valles Caldera", cat: "activity", lat: 35.8667, lng: -106.5333, desc: "很美但车程长/开放限制/会议窗口不适合这趟短行程。", rank: "★★ 不推荐", notes: "Codex · 太远不合短行程" },
+  { id: "balloon", name: "热气球 (Hot Air Balloon)", cat: "activity", lat: 35.5970, lng: -106.0980, desc: "体验强但清晨5:30am PT起床、天气敏感。不符合晚起偏好。除非活动极其优先。", rank: "★★ 降权", notes: "Claude/Manus · 不符约束" },
+
+  // 💝 Romantic / Evening Add-ons
+  { id: "ttw-tub", name: "Ten Thousand Waves Private Tub", cat: "romance", lat: 35.7198, lng: -105.8907, desc: "最稳浪漫备选。适合天气差或骑马后恢复。山里信号不稳定，不要贴近关键会议。", rank: "💝 浪漫首选", notes: "全部模型共识 · 与Izanami搭配" },
+  { id: "skyrailway", name: "Sky Railway Stargazer", cat: "romance", lat: 35.6850, lng: -105.9400, desc: "如果May 6晚间完全清空才考虑。星空列车体验。", rank: "💝 可选", notes: "ChatGPT DR · 需晚间清空" },
+  { id: "ojo", name: "Ojo Santa Fe Hot Springs", cat: "romance", lat: 35.5959, lng: -106.0575, desc: "水疗备选。不如Ten Thousand Waves有共识，但可做天气backup。", rank: "💝 备选", notes: "Claude · 二线水疗" },
+  { id: "turquoise-drive", name: "Turquoise Trail / Madrid Stop", cat: "romance", lat: 35.4051, lng: -106.1528, desc: "骑马后有时间再加。Turquoise Trail scenic drive + Madrid小镇逛。不作为硬计划。", rank: "💝 可选加项", notes: "ChatGPT/Codex · 弹性安排" },
+  { id: "flowers-plaza", name: "Farmers Market 买花束", cat: "romance", lat: 35.6870, lng: -105.9382, desc: "花束采购：酒店concierge提前放房间 或 Farmers Market买花。情绪价值高，执行成本低。", rank: "💝 细节", notes: "Claude/Codex · 房间花束" },
+  { id: "flowers-table", name: "Geronimo 桌花", cat: "romance", lat: 35.6823, lng: -105.9280, desc: "Geronimo预订时备注small floral touch。高质量细节，不硬做主题。", rank: "💝 细节", notes: "Manus/Codex · 预订时备注" }
+];
+
+// ── Category Colors ──
+const catColors = {
+  hotel: "#f59e0b",
+  food: "#ef4444",
+  activity: "#3b82f6",
+  transport: "#10b981",
+  romance: "#ec4899"
+};
+
+const catIcons = {
+  hotel: "🏨",
+  food: "🍽️",
+  activity: "🎯",
+  transport: "✈️",
+  romance: "💝"
+};
+
+// ── Init Map ──
+const map = L.map("map", {
+  center: [35.62, -106.0],
+  zoom: 9,
+  zoomControl: false
+});
+
+L.control.zoom({ position: "bottomright" }).addTo(map);
+
+// Tile layer (dark)
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  subdomains: "abcd",
+  maxZoom: 19
+}).addTo(map);
+
+// ── Markers & List ──
+const markers = {};
+const listEl = document.getElementById("list");
+
+locations.forEach(loc => {
+  // Marker
+  const color = loc.special ? "#6366f1" : (catColors[loc.cat] || "#94a3b8");
+  const marker = L.circleMarker([loc.lat, loc.lng], {
+    radius: loc.special ? 10 : 7,
+    fillColor: color,
+    color: loc.special ? "#818cf8" : color,
+    weight: loc.special ? 3 : 1.5,
+    opacity: 1,
+    fillOpacity: 0.85
+  }).addTo(map);
+
+  marker.bindPopup(`
+    <div class="popup-title">${loc.name}</div>
+    <div class="popup-cat" style="color:${color}">${catIcons[loc.cat] || ""} ${loc.cat} · ${loc.rank}</div>
+    <div class="popup-desc">${loc.desc}</div>
+    ${loc.notes ? `<div class="popup-meta"><span class="meta-tag">${loc.notes}</span></div>` : ""}
+  `);
+
+  markers[loc.id] = marker;
+
+  // List item
+  const item = document.createElement("div");
+  item.className = "location-item";
+  item.dataset.cat = loc.cat;
+  item.dataset.id = loc.id;
+  item.innerHTML = `
+    <span class="dot" style="background:${color}"></span>
+    <div class="info">
+      <div class="name">${loc.name}</div>
+      <div class="category" style="color:${color}">${catIcons[loc.cat]} ${loc.cat} · ${loc.rank}</div>
+      <div class="desc">${loc.desc}</div>
+      ${loc.notes ? `<div class="meta"><span class="meta-tag">${loc.notes}</span></div>` : ""}
+    </div>
+  `;
+
+  item.onclick = () => {
+    map.setView([loc.lat, loc.lng], loc.special ? 7 : 14, { animate: true });
+    marker.openPopup();
+    // Scroll item into view
+    item.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Highlight
+    document.querySelectorAll(".location-item").forEach(i => i.style.background = "");
+    item.style.background = "rgba(255,255,255,0.08)";
+  };
+
+  listEl.appendChild(item);
+});
+
+// ── Filter ──
+const filterBtns = document.querySelectorAll(".filter-btn");
+filterBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    filterBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const cat = btn.dataset.cat;
+
+    document.querySelectorAll(".location-item").forEach(item => {
+      if (cat === "all" || item.dataset.cat === cat) {
+        item.style.display = "flex";
+      } else {
+        item.style.display = "none";
+      }
+    });
+
+    // Show/hide markers
+    Object.entries(markers).forEach(([id, m]) => {
+      const loc = locations.find(l => l.id === id);
+      if (cat === "all" || loc.cat === cat) {
+        m.addTo(map);
+      } else {
+        m.remove();
+      }
+    });
+
+    // Fit bounds to visible markers
+    if (cat !== "all") {
+      const group = L.featureGroup(
+        Object.entries(markers)
+          .filter(([id]) => {
+            const loc = locations.find(l => l.id === id);
+            return loc && loc.cat === cat;
+          })
+          .map(([, m]) => m)
+      );
+      if (group.getLayers().length > 0) {
+        map.fitBounds(group.getBounds().pad(0.15), { animate: true });
+      }
+    } else {
+      map.setView([35.62, -106.0], 9, { animate: true });
+    }
+  });
+});
+
+// ── Stats ──
+const sidebarHeader = document.querySelector(".sidebar-header p");
+sidebarHeader.textContent = `Santa Fe · May 4-7, 2026 · ${locations.length} locations · 5 categories`;
+</script>
+</body>
+</html>
